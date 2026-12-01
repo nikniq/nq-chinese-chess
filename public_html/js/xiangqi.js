@@ -9,6 +9,27 @@
   const NAMES = { K: '帥', A: '仕', B: '相', N: '傌', R: '俥', C: '炮', P: '兵',
                   k: '將', a: '士', b: '象', n: '馬', r: '車', c: '砲', p: '卒' };
   const EN = { k: 'General', a: 'Advisor', b: 'Elephant', n: 'Horse', r: 'Chariot', c: 'Cannon', p: 'Soldier' };
+  const MOVES = {
+    k: 'moves one point straight, and must stay inside the palace. The two generals may never face each other on an open file.',
+    a: 'moves one point diagonally, inside the palace only. Keep them next to your general as bodyguards.',
+    b: 'moves exactly two points diagonally and cannot cross the river. A piece on the point in between blocks it.',
+    n: 'moves one point straight then one diagonally outward. A piece right next to it in that direction blocks ("hobbles") it.',
+    r: 'moves any distance along a line. It is your strongest piece: get it out early onto open files.',
+    c: 'moves like a chariot, but to capture it must jump exactly one piece (a "screen") on the way.',
+    p: 'moves one point forward. Once across the river it may also step sideways. It never moves back.',
+  };
+  const TIPS = [
+    'Get your chariots out early: a chariot stuck in the corner is wasted.',
+    'Opening idea: slide a cannon to the centre file (炮二平五) to aim at the enemy general.',
+    'Protect your horses from being blocked. A horse hemmed in by its own pieces cannot move.',
+    'Cannons are strong in the opening when the board is crowded, horses grow stronger in the endgame.',
+    'Keep your advisors and elephants home. They are your general\'s only defence.',
+    'Soldiers become much more dangerous once they cross the river and can move sideways.',
+    'Watch for discovered attacks: moving one piece can open a cannon or chariot line behind it.',
+    'Before every move, ask: what is my opponent threatening right now?',
+    'Use the "flying general": your general controls the open file facing the enemy general.',
+    'Trade pieces when you are ahead in material. Avoid trades when you are behind.',
+  ];
   const MAX_PLIES = 300;
   const SAVE_KEY = 'nqcc-game-v2';
   const LEVEL_NAMES = { 1: 'Easy', 2: 'Medium', 3: 'Hard' };
@@ -196,6 +217,36 @@
     return s === 'r' ? 'You (Red)' : 'Computer';
   }
 
+  function coach(html) { const c = el('coach'); if (c) c.innerHTML = html; }
+  const pieceName = (p) => `${NAMES[p]} ${EN[p.toLowerCase()]}`;
+  function randomTip() { coach('<strong>Tip:</strong> ' + TIPS[Math.floor(Math.random() * TIPS.length)]); }
+
+  function explainHint(m) {
+    const p = S.board[m[0]][m[1]], t = S.board[m[2]][m[3]];
+    const why = [];
+    if (X.inCheck(S.board, S.turn)) why.push('it gets your general out of check');
+    if (t !== '.') why.push(`it captures the ${EN[t.toLowerCase()]}`);
+    const cap = X.makeMove(S.board, m);
+    if (X.inCheck(S.board, X.other(S.turn))) why.push('it puts the enemy general in check');
+    X.unmakeMove(S.board, m, cap);
+    coach(`<strong>Hint:</strong> move the highlighted <strong>${pieceName(p)}</strong> to the gold ring` +
+      (why.length ? `: ${why.join(', and ')}.` : '. It improves your position without giving anything away.'));
+  }
+
+  function afterMoveCoach(p, cap) {
+    const mover = X.side(p), me = S.mode === 'computer' ? 'r' : S.turn;
+    if (X.inCheck(S.board, S.turn)) {
+      coach(`<strong>Check!</strong> ${S.mode === 'friend' ? sideName(S.turn) + '\'s' : 'Your'} general is under attack. ` +
+        'Move the general, block the line, or capture the attacking piece. Press <kbd>H</kbd> for a hint.');
+    } else if (cap !== '.' && mover !== me) {
+      coach(`The ${S.mode === 'friend' ? sideName(mover) : 'computer'} captured your <strong>${pieceName(cap)}</strong>. Check what else it is attacking before you reply.`);
+    } else if (cap !== '.') {
+      coach(`Nice: you won a <strong>${pieceName(cap)}</strong>.`);
+    } else if (S.history.length % 8 === 0) {
+      randomTip();
+    }
+  }
+
   function updatePanel(text) {
     const check = !S.over && X.inCheck(S.board, S.turn);
     el('status').textContent = text || (S.over ? el('status').textContent
@@ -244,6 +295,7 @@
       S.turn = X.other(S.turn);
       S.positions[posKey()] = (S.positions[posKey()] || 0) + 1;
       if (X.inCheck(S.board, S.turn)) sfx.check(); else if (cap !== '.') sfx.capture(); else sfx.move();
+      afterMoveCoach(p, cap);
       save();
       draw();
       if (!checkEnd()) { updatePanel(); after && after(); }
@@ -329,6 +381,7 @@
     S.positions[posKey()] = 1;
     S.flipped = false;
     el('resultDialog').hidden = true;
+    coach('<strong>Red moves first.</strong> Click one of your pieces to see where it can go, then click a green dot. Stuck? Press <kbd>H</kbd> for a hint (the game becomes unranked).');
     save(); draw(); updatePanel();
   }
 
@@ -353,7 +406,14 @@
     if (X.side(S.board[r][c]) === S.turn) {
       selected = [r, c];
       targets = X.legalMoves(S.board, S.turn).filter((m) => m[0] === r && m[1] === c);
-      if (!targets.length) beep(180, 0.08, 'square', 0.05);
+      const p = S.board[r][c];
+      if (!targets.length) {
+        beep(180, 0.08, 'square', 0.05);
+        coach(`<strong>${pieceName(p)}</strong> has no legal moves right now` +
+          (X.inCheck(S.board, S.turn) ? ': you are in check, so pick a move that protects your general.' : ': it is blocked, or moving it would expose your general.'));
+      } else {
+        coach(`<strong>${pieceName(p)}</strong> ${MOVES[p.toLowerCase()]} Green dots show where it can go (${targets.length}).`);
+      }
     } else { selected = null; targets = []; }
     draw();
   });
@@ -385,6 +445,7 @@
     el('hint').disabled = true;
     think(S.turn, 2, (m) => {
       hintMove = m;
+      if (m) explainHint(m);
       if (S.mode === 'computer') { S.hints++; S.ranked = false; }
       save(); draw(); updatePanel();
     });
@@ -416,6 +477,7 @@
     S = resumed;
     el('mode').value = S.mode; el('difficulty').value = String(S.level);
     el('resumeNote').hidden = false;
+    randomTip();
     draw(); updatePanel();
     if (S.mode === 'computer' && S.turn === 'b') computerTurn();
   } else {

@@ -25,6 +25,7 @@
         <h2 id="status" class="status">Your move</h2>
         <p id="ranked" class="badge"></p>
         <p id="resumeNote" class="muted small" hidden>Resumed your unfinished game.</p>
+        <p id="coach" class="coach" aria-live="polite"></p>
 
         <div class="controls-grid">
             <label>Opponent
@@ -62,6 +63,19 @@
                 <a href="{{ route('register') }}">Sign up</a> or <a href="{{ route('login') }}">log in</a> to put your wins on the leaderboard.
             @endauth
         </div>
+
+        <details class="howto-box">
+            <summary>How to play</summary>
+            <ol class="small">
+                <li>You are <strong>Red</strong> and move first. Click a piece, then a green dot to move it.</li>
+                <li>Win by <strong>checkmating</strong> the black general (將): attack it so it has no escape.</li>
+                <li>Pieces sit on the <strong>lines</strong>, not in the squares. The river in the middle limits elephants and frees soldiers.</li>
+                <li>Click any piece to see how it moves, or read the <a href="{{ route('rules') }}#pieces">piece guide</a>.</li>
+                <li>A red glow around a general means <strong>check</strong>: you must deal with it right away.</li>
+            </ol>
+            <p class="small muted"><strong>Keys:</strong> <kbd>H</kbd> hint · <kbd>U</kbd> undo · <kbd>F</kbd> flip board · <kbd>Esc</kbd> deselect.
+            Hints and undo make a game unranked. <a href="{{ route('rules') }}#strategy">Strategy tips</a></p>
+        </details>
 
         <details class="moves-box" open>
             <summary>Moves (<span id="moveCount">0</span>)</summary>

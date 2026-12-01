@@ -6,6 +6,16 @@
     <h1>How to play Chinese Chess</h1>
     <p class="lead small">Two armies, Red and Black, face each other across a river. Red moves first. You win by trapping the enemy general so it cannot escape capture.</p>
 
+    <nav class="small muted">On this page: <a href="#quick-start">Quick start</a> · <a href="#pieces">Pieces</a> · <a href="#endings">Endings</a> · <a href="#strategy">Strategy tips</a> · <a href="#controls">Controls</a> · <a href="#scoring">Scoring</a></nav>
+
+    <h2 id="quick-start">Quick start</h2>
+    <ol>
+        <li>Open <a href="{{ route('play') }}">Play</a>. You are <strong>Red</strong>, at the bottom, and you move first.</li>
+        <li>Click one of your pieces. Green dots show every legal move; a green ring means you can capture.</li>
+        <li>Click a dot to move. The computer replies straight away.</li>
+        <li>Keep going until one general is checkmated. The coach box beside the board explains each piece and warns you about checks.</li>
+    </ol>
+
     <h2>The board</h2>
     <p>Pieces stand on the <strong>intersections</strong> of a 9 × 10 grid, not inside the squares. The <strong>river</strong> across the middle limits elephants and changes how soldiers move. Each side has a <strong>palace</strong>: the 3 × 3 area marked with an X, which the general and advisors may never leave.</p>
 
@@ -27,12 +37,32 @@
         @endforeach
     </div>
 
-    <h2>Check, checkmate and other endings</h2>
+    <h2 id="endings">Check, checkmate and other endings</h2>
     <ul>
         <li><strong>Check:</strong> your general is under attack. You must get out of it on your next move.</li>
         <li><strong>Checkmate:</strong> no move gets out of check — you lose.</li>
         <li><strong>No legal moves:</strong> unlike international chess, a player who cannot move also <em>loses</em>. There is no stalemate draw.</li>
         <li><strong>Repetition:</strong> here, the same position occurring three times is a draw, and so is a game reaching 150 moves each.</li>
+    </ul>
+
+    <h2 id="strategy">Strategy tips</h2>
+    <p>Rough piece values, for deciding whether a trade is worth it: Chariot 9 · Cannon 4½ · Horse 4 · Advisor 2 · Elephant 2 · Soldier 1 (2 once across the river). The general is beyond value.</p>
+    <div class="tips-grid">
+        <div><h3>Opening</h3><p>Move a cannon to the centre file to aim at the enemy general, bring out your horses, then get both chariots onto open files. Don't rush soldiers forward.</p></div>
+        <div><h3>Middle game</h3><p>Chariots and cannons work best together along the same line. Look for double attacks, and for pieces that open a line when they move (discovered attacks).</p></div>
+        <div><h3>Defence</h3><p>Keep advisors and elephants at home: a general without them is easy to mate. Before every move, ask what your opponent is threatening.</p></div>
+        <div><h3>Endgame</h3><p>Horses improve as the board empties; cannons get weaker because they have fewer pieces to jump. Use your own general to control the file facing the enemy general.</p></div>
+        <div><h3>Checkmate patterns</h3><p>Common mates: a cannon behind a horse or chariot on the centre file, two chariots side by side, or a horse trapping a general boxed in by its own advisors.</p></div>
+        <div><h3>Getting better</h3><p>Start on Easy until you win regularly. Use hints to learn, then play without them to score. Playing as Black (flip the board in friend mode) is good practice.</p></div>
+    </div>
+
+    <h2 id="controls">Controls</h2>
+    <ul>
+        <li><strong>Hint</strong> (<kbd>H</kbd>): highlights a good move in gold and explains why.</li>
+        <li><strong>Undo</strong> (<kbd>U</kbd>): takes back your last move and the computer's reply.</li>
+        <li><strong>Flip</strong> (<kbd>F</kbd>): turns the board around. <kbd>Esc</kbd> deselects a piece.</li>
+        <li><strong>Resign</strong> ends the game as a loss. Unfinished games are saved in your browser, so you can come back later.</li>
+        <li><strong>Friend mode</strong> lets two people take turns on one device.</li>
     </ul>
 
     <h2 id="scoring">Scoring</h2>
