@@ -62,6 +62,9 @@
         <li><strong>Undo</strong> (<kbd>U</kbd>): takes back your last move and the computer's reply.</li>
         <li><strong>Flip</strong> (<kbd>F</kbd>): turns the board around. <kbd>Esc</kbd> deselects a piece.</li>
         <li><strong>Resign</strong> ends the game as a loss. Unfinished games are saved in your browser, so you can come back later.</li>
+        <li><strong>Show threats</strong> rings your pieces that can be captured: red if the capture is free, orange if you can take back.</li>
+        <li><strong>Review</strong>: click any move in the list, or use <kbd>←</kbd> <kbd>→</kbd>, to step back through the game. Click the board or ⏭ to return.</li>
+        <li><strong>Material</strong> under the controls shows who is ahead in pieces, using the values above.</li>
         <li><strong>Friend mode</strong> lets two people take turns on one device.</li>
     </ul>
 

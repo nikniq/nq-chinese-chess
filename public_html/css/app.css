@@ -234,3 +234,16 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid currentColor; b
 .tips-grid > div { padding: 12px 14px; border: 1px solid rgba(127,127,127,.25); border-radius: 10px; }
 .tips-grid h3 { margin: 0 0 6px; font-size: 1rem; }
 .tips-grid p { margin: 0; }
+
+/* Review, threats, material */
+.toggles { gap: 16px; }
+.material { margin: 6px 0; font-size: .9rem; font-weight: 600; opacity: .8; }
+.material.up { color: #1b7a3a; opacity: 1; }
+.material.down { color: #b3261e; opacity: 1; }
+.review-bar { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+.review-bar #reviewPos { flex: 1; text-align: center; }
+.btn.sm { padding: 4px 10px; min-width: 0; font-size: .85rem; }
+.moves li { display: flex; gap: 6px; }
+.moves .ply { background: none; border: 0; padding: 1px 4px; border-radius: 4px; font: inherit; color: inherit; cursor: pointer; }
+.moves .ply:hover { background: rgba(127,127,127,.15); }
+.moves .ply.on { background: #2f7de1; color: #fff; }

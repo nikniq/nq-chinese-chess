@@ -46,6 +46,42 @@
   //------------------------------------------------------------ state
   let S; // game state
   let selected = null, targets = [], thinking = false, anim = null, hintMove = null;
+  let review = null; // ply index being reviewed, or null for the live position
+  let showThreats = false;
+  try { showThreats = localStorage.getItem('nqcc-threats') === 'on'; } catch (e) { /* */ }
+
+  // Board after the first n plies (for reviewing earlier positions).
+  function boardAt(n) {
+    const b = X.START.map((r) => r.split(''));
+    for (let i = 0; i < n; i++) X.makeMove(b, S.history[i].m);
+    return b;
+  }
+  // Squares of side s's pieces that the opponent can capture right now, and whether each is defended.
+  function threatened(b, s) {
+    const out = new Map();
+    for (const m of X.legalMoves(b, X.other(s), true)) {
+      const t = b[m[2]][m[3]];
+      if (t !== '.' && X.side(t) === s && t.toLowerCase() !== 'k') out.set(m[2] * 9 + m[3], [m[2], m[3]]);
+    }
+    return [...out.values()].map(([r, c]) => {
+      // defended if, after the capture, we could take back on that square
+      const cap = b[r][c]; b[r][c] = X.other(s) === 'r' ? 'P' : 'p';
+      const defended = X.legalMoves(b, s, true).some((m) => m[2] === r && m[3] === c);
+      b[r][c] = cap;
+      return { r, c, defended };
+    });
+  }
+  const MAT = { r: 9, c: 4.5, n: 4, b: 2, a: 2, p: 1, k: 0 };
+  function material(b) {
+    let red = 0, blk = 0;
+    for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) {
+      const p = b[r][c]; if (p === '.') continue;
+      let v = MAT[p.toLowerCase()];
+      if (p === 'P' && r <= 4) v = 2; if (p === 'p' && r >= 5) v = 2; // soldier across the river
+      if (X.isRed(p)) red += v; else blk += v;
+    }
+    return red - blk;
+  }
 
   function freshState() {
     return {
@@ -166,19 +202,30 @@
 
   function draw() {
     drawBoard();
-    const last = S.history.length ? S.history[S.history.length - 1].m : null;
+    const B = review === null ? S.board : boardAt(review);
+    const n = review === null ? S.history.length : review;
+    const last = n ? S.history[n - 1].m : null;
     if (last) {
       const [x, y] = xy(last[0], last[1]);
       ctx.fillStyle = 'rgba(47,125,225,.25)'; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
       ring(last[2], last[3], 'rgba(47,125,225,.8)');
     }
-    if (hintMove) { ring(hintMove[0], hintMove[1], '#e8a317', 4); ring(hintMove[2], hintMove[3], '#e8a317', 4, 10); }
-    for (const s of ['r', 'b']) if (X.inCheck(S.board, s)) {
-      const k = X.findKing(S.board, s);
+    if (review === null && showThreats && !S.over) {
+      const mine = S.mode === 'computer' ? 'r' : S.turn;
+      for (const t of threatened(B, mine)) {
+        const [x, y] = xy(t.r, t.c);
+        ctx.save(); ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = t.defended ? 'rgba(230,140,20,.95)' : 'rgba(220,30,30,.95)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(x, y, RADIUS + 6, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+    }
+    if (hintMove && review === null) { ring(hintMove[0], hintMove[1], '#e8a317', 4); ring(hintMove[2], hintMove[3], '#e8a317', 4, 10); }
+    for (const s of ['r', 'b']) if (X.inCheck(B, s)) {
+      const k = X.findKing(B, s);
       if (k) { const [x, y] = xy(k[0], k[1]); const g = ctx.createRadialGradient(x, y, 10, x, y, 40); g.addColorStop(0, 'rgba(220,30,30,.7)'); g.addColorStop(1, 'rgba(220,30,30,0)'); ctx.fillStyle = g; ctx.fillRect(x - 40, y - 40, 80, 80); }
     }
     for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) {
-      const p = S.board[r][c];
+      const p = B[r][c];
       if (p === '.' || (anim && anim.m[2] === r && anim.m[3] === c)) continue;
       const [x, y] = xy(r, c);
       drawPiece(x, y, p, { selected: selected && selected[0] === r && selected[1] === c });
@@ -275,18 +322,48 @@
 
     const list = el('moveList');
     list.innerHTML = '';
+    const cur = review === null ? S.history.length : review;
     for (let i = 0; i < S.history.length; i += 2) {
       const li = document.createElement('li');
-      li.textContent = [S.history[i], S.history[i + 1]].filter(Boolean).map((h) => h.n).join('   ');
+      for (const j of [i, i + 1]) {
+        if (!S.history[j]) continue;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'ply' + (j + 1 === cur && review !== null ? ' on' : '');
+        b.textContent = S.history[j].n; b.dataset.ply = j + 1;
+        b.title = 'Show the position after this move';
+        li.appendChild(b);
+      }
       list.appendChild(li);
     }
-    list.scrollTop = 1e9;
+    if (review === null) list.scrollTop = 1e9;
+
+    // material balance from Red's point of view
+    const mat = material(review === null ? S.board : boardAt(review));
+    const v = mat, who = S.mode === 'computer' ? (v > 0 ? 'to you' : 'to the computer') : (v > 0 ? 'to Red' : 'to Black');
+    el('material').textContent = v === 0 ? 'Material: even' : `Material: +${Math.abs(v)} ${who}`;
+    el('material').className = 'material ' + (v > 0 ? 'up' : v < 0 ? 'down' : '');
+
+    // review bar
+    const rv = el('reviewBar');
+    rv.hidden = S.history.length === 0;
+    el('reviewPos').textContent = review === null ? 'Live game' : review === 0 ? `Start · 0/${S.history.length}` : `Move ${Math.ceil(review / 2)} (${review % 2 ? 'Red' : 'Black'}) · ${review}/${S.history.length}`;
+    el('revFirst').disabled = el('revPrev').disabled = cur === 0;
+    el('revNext').disabled = el('revLast').disabled = review === null;
+  }
+
+  function setReview(n) {
+    if (n === null || n >= S.history.length) n = null;
+    else n = Math.max(0, n);
+    review = n; selected = null; targets = [];
+    if (n !== null) coach(`<strong>Reviewing</strong> the position after move ${Math.ceil(n / 2)}${n ? (n % 2 ? ' (Red)' : ' (Black)') : ''}. Use ◀ ▶ or the arrow keys; press <strong>Live</strong> (⏭) to return to the game.`);
+    draw(); updatePanel();
   }
 
   const sq = (r, c) => `${String.fromCharCode(97 + c)}${9 - r}`;
 
   //------------------------------------------------------------ game flow
   function apply(m, after) {
+    review = null;
     const p = S.board[m[0]][m[1]];
     hintMove = null;
     animate(m, p, () => {
@@ -377,7 +454,7 @@
 
   function newGame() {
     S = freshState();
-    selected = null; targets = []; hintMove = null; thinking = false;
+    selected = null; targets = []; hintMove = null; thinking = false; review = null;
     S.positions[posKey()] = 1;
     S.flipped = false;
     el('resultDialog').hidden = true;
@@ -394,9 +471,10 @@
     return S.flipped ? [9 - vr, 8 - vc] : [vr, vc];
   }
 
-  const humanTurn = () => !S.over && !thinking && !anim && (S.mode === 'friend' || S.turn === 'r');
+  const humanTurn = () => review === null && !S.over && !thinking && !anim && (S.mode === 'friend' || S.turn === 'r');
 
   canvas.addEventListener('click', (evt) => {
+    if (review !== null) { setReview(null); return; }
     if (!humanTurn()) return;
     const sqr = boardSquare(evt);
     if (!sqr) return;
@@ -436,7 +514,7 @@
       S.turn = X.other(S.turn);
     }
     if (S.mode === 'computer') { S.undos++; S.ranked = false; }
-    selected = null; targets = []; hintMove = null;
+    selected = null; targets = []; hintMove = null; review = null;
     save(); draw(); updatePanel();
   });
 
@@ -463,8 +541,25 @@
   try { el('sound').checked = localStorage.getItem('nqcc-sound') !== 'off'; } catch (e) { /* */ }
   el('sound').addEventListener('change', () => { try { localStorage.setItem('nqcc-sound', el('sound').checked ? 'on' : 'off'); } catch (e) { /* */ } });
 
+  el('moveList').addEventListener('click', (e) => {
+    const b = e.target.closest('button.ply'); if (b) setReview(Number(b.dataset.ply));
+  });
+  el('revFirst').addEventListener('click', () => setReview(0));
+  el('revPrev').addEventListener('click', () => setReview((review === null ? S.history.length : review) - 1));
+  el('revNext').addEventListener('click', () => { if (review !== null) setReview(review + 1); });
+  el('revLast').addEventListener('click', () => setReview(null));
+  el('threats').checked = showThreats;
+  el('threats').addEventListener('change', () => {
+    showThreats = el('threats').checked;
+    try { localStorage.setItem('nqcc-threats', showThreats ? 'on' : 'off'); } catch (e) { /* */ }
+    if (showThreats) coach('<strong>Threats on.</strong> A <span style="color:#d21e1e">red</span> dashed ring marks a piece the opponent can take for free; <span style="color:#e68c14">orange</span> means it is attacked but defended.');
+    draw();
+  });
+
   document.addEventListener('keydown', (e) => {
     if (e.target.matches('input, select, textarea')) return;
+    if (e.key === 'ArrowLeft') { el('revPrev').click(); e.preventDefault(); return; }
+    if (e.key === 'ArrowRight') { el('revNext').click(); e.preventDefault(); return; }
     if (e.key === 'u') el('undo').click();
     else if (e.key === 'h') el('hint').click();
     else if (e.key === 'f') el('flip').click();

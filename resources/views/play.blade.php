@@ -50,7 +50,11 @@
             <button class="btn ghost" id="flip" title="Shortcut: F">Flip</button>
             <button class="btn ghost danger" id="resign">Resign</button>
         </div>
-        <label class="check"><input type="checkbox" id="sound" checked> Sound</label>
+        <div class="row toggles">
+            <label class="check"><input type="checkbox" id="sound" checked> Sound</label>
+            <label class="check" title="Ring your pieces that can be captured"><input type="checkbox" id="threats"> Show threats</label>
+        </div>
+        <p id="material" class="material"></p>
 
         <div @class(["score-box", "guest" => auth()->guest()])>
             @if (auth()->check() && ! auth()->user()->hasVerifiedEmail())
@@ -79,6 +83,13 @@
 
         <details class="moves-box" open>
             <summary>Moves (<span id="moveCount">0</span>)</summary>
+            <div id="reviewBar" class="review-bar" hidden>
+                <button type="button" class="btn ghost sm" id="revFirst" title="Start position" aria-label="Start position">⏮</button>
+                <button type="button" class="btn ghost sm" id="revPrev" title="Previous move (←)" aria-label="Previous move">◀</button>
+                <span id="reviewPos" class="small muted">Live</span>
+                <button type="button" class="btn ghost sm" id="revNext" title="Next move (→)" aria-label="Next move">▶</button>
+                <button type="button" class="btn ghost sm" id="revLast" title="Back to the live game" aria-label="Back to the live game">⏭</button>
+            </div>
             <ol id="moveList" class="moves"></ol>
         </details>
         <p class="muted small">New to the game? <a href="{{ route('rules') }}">How the pieces move</a>.</p>

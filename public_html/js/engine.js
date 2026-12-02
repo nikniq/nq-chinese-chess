@@ -212,7 +212,7 @@
   const LEVELS = {
     1: { maxDepth: 1, ms: 300, noise: 90 },
     2: { maxDepth: 3, ms: 900, noise: 12 },
-    3: { maxDepth: 6, ms: 2200, noise: 0 },
+    3: { maxDepth: 6, ms: 2200, noise: 4 }, // a little noise so Hard doesn't replay the same game
   };
 
   function bestMove(board, s, level) {
